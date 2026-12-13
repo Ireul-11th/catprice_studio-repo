@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="grid g4">
+  <div class="card stat"><div class="l">Số dòng</div><div class="v" id="kRows">—</div><div class="n">Hồ sơ mèo cứu hộ</div></div>
+  <div class="card stat"><div class="l">Số cột</div><div class="v" id="kCols">—</div><div class="n" id="kColsN"></div></div>
+  <div class="card stat"><div class="l">% dữ liệu thiếu</div><div class="v" id="kMiss">—</div><div class="n" id="kMissN"></div></div>
+  <div class="card stat"><div class="l">Giá trung bình</div><div class="v" id="kPrice">—</div><div class="n" id="kMed"></div></div>
+</section>
+<section class="card"><h2>5 dòng đầu tiên</h2><p class="sub">Dữ liệu thô trước khi làm sạch — ô «thiếu» sẽ được điền ở bước tiền xử lý.</p><div class="tbl" style="margin-top:12px"><table id="head"></table></div></section>
+<section class="card"><h2>Thống kê mô tả các cột số</h2><p class="sub">Trung bình, độ lệch chuẩn, trung vị, nhỏ nhất và lớn nhất, tính trực tiếp bằng numpy.</p><div class="tbl" style="margin-top:12px"><table id="desc"></table></div></section>
+<section class="grid g2">
+  <div class="card"><h2>Phân phối giá bán</h2><p class="sub">Số mèo theo khoảng giá; đường đứt là trung vị.</p><div class="chart" id="hist" style="margin-top:8px"></div></div>
+  <div class="card"><h2>Giá theo giống mèo</h2><p class="sub">Hộp = Q1–Q3, vạch đậm = trung vị, hình thoi = ngoại lai.</p><div class="chart" id="box" style="margin-top:8px"></div></div>
+</section>
+<section class="grid g2">
+  <div class="card"><h2>Ma trận tương quan</h2><p class="sub">Hệ số Pearson giữa các biến số (xanh = cùng chiều, cam = ngược chiều).</p><div class="chart" id="heat" style="margin-top:8px"></div></div>
+  <div class="card"><h2>Nhận định về dữ liệu</h2><p class="sub">Tự động rút ra từ các con số bên cạnh.</p><div class="stack" id="insights" style="margin-top:12px"></div></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const L={id:"Mã",name:"Tên",breed:"Giống",age_months:"Tuổi (th)",color:"Màu lông",health:"Sức khỏe",days_in_store:"Ngày ở",price:"Giá bán"};
+(async()=>{
+  const d=await api("/api/explore"), q=d.quality;
+  countUp($("#kRows"),d.shape[0],nf.format.bind(nf)); countUp($("#kCols"),d.shape[1],nf.format.bind(nf)); $("#kColsN").textContent=`${q.n_categorical} phân loại · ${q.n_numeric} biến số`;
+  countUp($("#kMiss"),q.missing_pct,v=>f1(v)+"%"); $("#kMissN").textContent=Object.keys(d.missing).length?"Tập trung ở "+Object.keys(d.missing).map(k=>L[k]||k).join(", "):"Không thiếu";
+  countUp($("#kPrice"),q.mean_price,vnd); $("#kMed").textContent="Trung vị toàn tập: "+vnd(q.median_price);
+  const hc=Object.keys(L);
+  $("#head").innerHTML=`<thead><tr>${hc.map(c=>`<th>${L[c]}</th>`).join("")}</tr></thead><tbody>${d.head.map(r=>`<tr>${hc.map(c=>{const v=r[c];return v==null?`<td class="na">NaN (thiếu)</td>`:c==="price"?`<td class="r">${vnd(v)}</td>`:`<td>${esc(v)}</td>`}).join("")}</tr>`).join("")}</tbody>`;
+  $("#desc").innerHTML=`<thead><tr><th>Cột dữ liệu</th><th class="r">Trung bình</th><th class="r">Độ lệch chuẩn</th><th class="r">Trung vị</th><th class="r">Nhỏ nhất</th><th class="r">Lớn nhất</th></tr></thead><tbody>${d.desc.map(r=>{const m=/₫|\(₫/.test(r.col)||/Giá|Chi phí/.test(r.col)?vnd:v=>f1(v);return `<tr><td>${r.col}</td><td class="r">${m(r.mean)}</td><td class="r">${m(r.std)}</td><td class="r">${m(r.median)}</td><td class="r">${m(r.min)}</td><td class="r">${m(r.max)}</td></tr>`}).join("")}</tbody>`;
+  histChart($("#hist"),d.hist); boxChart($("#box"),d.boxes); heatChart($("#heat"),d.corr);
+  // nhận định
+  const pi=d.corr.labels.indexOf("Giá bán"), cr=d.corr.labels.map((l,i)=>[l,d.corr.m[pi][i]]).filter(x=>x[0]!=="Giá bán").sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+  const skew=d.hist.mean/d.hist.median, I=[];
+  I.push(q.missing_pct<5?["ok","Tỷ lệ thiếu thấp ("+f1(q.missing_pct)+"%) — có thể điền bằng trung vị/mode mà không méo phân phối."]:["warn","Tỷ lệ thiếu "+f1(q.missing_pct)+"% khá cao — cân nhắc thu thập bổ sung."]);
+  I.push(skew>1.08?["warn","Giá lệch phải (trung bình "+vnd(d.hist.mean)+" > trung vị "+vnd(d.hist.median)+") → dùng log-transform giá trước khi huấn luyện."]:["ok","Phân phối giá khá cân đối, có thể huấn luyện trực tiếp."]);
+  I.push(["ok",`«${cr[0][0]}» tương quan mạnh nhất với giá (${(cr[0][1]>0?"+":"")+f1(cr[0][1],2)}).`]);
+  I.push(q.duplicates?["warn",`Có ${q.duplicates} dòng trùng lặp cần loại bỏ.`]:["ok","Không có dòng trùng lặp."]);
+  I.push(q.outliers?["warn",`Có ${q.outliers} giá bất thường theo quy tắc IQR — kiểm tra lại hoặc giữ nếu là mèo hiếm.`]:["ok","Không có giá bất thường theo quy tắc IQR."]);
+  $("#insights").innerHTML=I.map(([k,t])=>`<div class="alert ${k}"><i data-lucide="${k==='ok'?'check-circle-2':'alert-triangle'}"></i><div>${esc(t)}</div></div>`).join(""); icons();
+})().catch(e=>toast(e.message,1));
+</script>
+{% endblock %}

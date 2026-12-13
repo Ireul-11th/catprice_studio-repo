@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, combo_card %}
+{% block title %}Combo chăm sóc – CatPrice Studio{% endblock %}
+{% block content %}
+<section class="section tight">
+  <div class="container">
+    <div class="page-head reveal"><h1 class="t-head">Combo chăm sóc</h1>
+      <p class="muted">Chuẩn bị đầy đủ vật dụng và gói chăm sóc thiết yếu để bé làm quen nhà mới nhẹ nhàng nhất. Mua kèm khi đón bé để tiết kiệm hơn.</p></div>
+    <div class="grid-3">{% for cb in combos %}{{ combo_card(cb, loop.index0) }}{% endfor %}</div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Không tìm thấy trang – CatPrice Studio{% endblock %}
+{% block content %}
+<section class="section"><div class="container narrow"><div class="card pad center">
+  <svg class="cat-art-empty" viewBox="0 0 40 44" aria-hidden="true"><use href="#paw" width="40" height="44"/></svg>
+  <h1 class="t-head">Ối, bé mèo này đi lạc rồi</h1>
+  <p class="muted">Trang bạn tìm không tồn tại hoặc đã được đổi địa chỉ.</p>
+  <div class="btn-row center"><a class="btn btn-primary" href="{{ url_for('cats') }}">Xem các bé mèo</a><a class="btn btn-secondary" href="{{ url_for('home') }}">Về trang chủ</a></div>
+</div></div></section>
+{% endblock %}

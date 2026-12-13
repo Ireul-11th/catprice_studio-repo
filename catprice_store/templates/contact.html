@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon %}
+{% block title %}Liên hệ & đặt giữ mèo – CatPrice Studio{% endblock %}
+{% block content %}
+<section class="section tight">
+  <div class="container">
+    <div class="page-head reveal"><h1 class="t-head">Liên hệ &amp; Đặt giữ mèo</h1>
+      <p class="muted">Điền thông tin để hẹn lịch đến thăm bé trực tiếp hoặc giữ bé trong 48 giờ. Đội ngũ CatPrice Studio sẽ phản hồi trong vòng 30 phút.</p></div>
+
+    <div class="contact-grid">
+      <form class="card pad form reveal" method="post" action="{{ url_for('contact') }}" novalidate>
+        <label class="field"><span class="lbl">Họ và tên</span>
+          <input type="text" name="ten" value="{{ form.ten }}" placeholder="Nguyễn Minh Anh" autocomplete="name" {% if errors.ten %}aria-invalid="true"{% endif %}>
+          {% if errors.ten %}<span class="err">{{ errors.ten }}</span>{% endif %}</label>
+        <label class="field"><span class="lbl">Số điện thoại</span>
+          <span class="input-icon">{{ icon('phone') }}<input type="tel" name="sdt" value="{{ form.sdt }}" placeholder="0903 456 789" autocomplete="tel" inputmode="tel" {% if errors.sdt %}aria-invalid="true"{% endif %}></span>
+          {% if errors.sdt %}<span class="err">{{ errors.sdt }}</span>{% endif %}</label>
+        <label class="field"><span class="lbl">Mèo quan tâm</span>
+          <select name="meo" {% if errors.meo %}aria-invalid="true"{% endif %}>
+            <option value="">Chưa chọn – muốn được tư vấn</option>
+            {% for c in cats %}<option value="{{ c.id }}" {% if form.meo == c.id %}selected{% endif %} {% if c.id in reserved %}disabled{% endif %}>{{ c.name }} — {{ c.breed }} ({{ c.price|vnd }}){% if c.id in reserved %} · đang được giữ{% endif %}</option>{% endfor %}
+          </select>
+          {% if errors.meo %}<span class="err">{{ errors.meo }}</span>{% endif %}</label>
+        <label class="field"><span class="lbl">Ngày muốn ghé thăm (không bắt buộc)</span>
+          <input type="date" name="ngay" value="{{ form.ngay }}"></label>
+        <label class="field"><span class="lbl">Ghi chú</span>
+          <textarea name="ghichu" rows="4" placeholder="Ví dụ: Mình muốn ghé thăm bé Cam vào sáng thứ 7 lúc 10h, và cần tư vấn thêm combo cát hạt.">{{ form.ghichu }}</textarea></label>
+        <button class="btn btn-primary btn-lg btn-block" type="submit">Gửi yêu cầu</button>
+        <p class="muted sm">Chúng mình chỉ dùng số điện thoại để xác nhận lịch, không thu tiền online.</p>
+      </form>
+
+      <div class="side-stack">
+        <article class="card pad reveal" style="--i:1" id="cart-summary" hidden>
+          <h2 class="t-title">Trong giỏ của bạn</h2><div id="cart-summary-list" class="mt-8"></div>
+          <div class="row-between mt-16"><span class="muted">Tạm tính</span><strong class="price lg" id="cart-summary-total"></strong></div>
+        </article>
+        <article class="card pad info reveal" style="--i:2">
+          <h2 class="t-title">Thông tin cửa hàng</h2>
+          <ul class="info-list">
+            <li>{{ icon('pin') }}<div><strong class="lbl">Địa chỉ</strong><p class="muted sm">{{ store.address }}</p></div></li>
+            <li>{{ icon('phone') }}<div><strong class="lbl">Số điện thoại / Zalo</strong><p class="muted sm num">{{ store.phone }}</p></div></li>
+            <li>{{ icon('clock') }}<div><strong class="lbl">Giờ mở cửa</strong><p class="muted sm num">{{ store.hours }}</p></div></li>
+          </ul>
+          <div class="map-ph"><span>{{ icon('pin') }}</span><strong>CatPrice Studio — Quận 3</strong><span class="muted sm">Gần công viên Lê Văn Tám, có chỗ đậu xe máy và ô tô</span></div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

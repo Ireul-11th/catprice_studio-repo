@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, cat_art %}
+{% block title %}Đã nhận yêu cầu – CatPrice Studio{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container narrow">
+    <div class="card pad center reveal">
+      <span class="icon-tile big ok">{{ icon('check-circle') }}</span>
+      <h1 class="t-head">Đã ghi nhận yêu cầu!</h1>
+      <p class="muted">Cảm ơn <strong>{{ r.name }}</strong>. CatPrice Studio sẽ gọi xác nhận qua số <strong class="num">{{ r.phone }}</strong> trong vòng 30 phút.</p>
+      <p class="pill">Mã yêu cầu: <strong class="num">{{ r.id }}</strong></p>
+      {% if held %}
+      <div class="held">
+        {% for c in held %}
+        <div class="held-item" style="background:{{ c.bg }}"><div class="held-art">{{ cat_art(c) }}</div><div><strong>{{ c.name }}</strong><p class="sm muted">Giữ trong {{ hours }} giờ</p></div></div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="btn-row center"><a class="btn btn-primary" href="{{ url_for('cats') }}">Xem thêm các bé mèo</a><a class="btn btn-secondary" href="{{ url_for('home') }}">Về trang chủ</a></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

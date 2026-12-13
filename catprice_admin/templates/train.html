@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="grid g-side">
+  <div class="card">
+    <h2>Cấu hình huấn luyện</h2><p class="sub">Chọn thuật toán rồi chỉnh tham số trước khi chạy.</p>
+    <div class="seg" id="modelSeg" style="margin:14px 0"><button aria-pressed="true" data-m="lin">Linear Regression</button><button aria-pressed="false" data-m="knn">KNN</button></div>
+    <div id="linCfg">
+      <div class="field"><label>Learning rate: <b id="lrV">0,1</b></label><input type="range" id="lr" min="0" max="100" value="62" aria-label="Learning rate"><span class="hint">Thang log từ 0,001 đến 2. Thử kéo gần cuối để thấy loss bùng nổ.</span></div>
+      <div class="field"><label>Số vòng lặp: <b id="epV">300</b></label><input type="range" id="ep" min="20" max="1500" step="10" value="300"></div>
+      <div class="field"><label>Ridge λ: <b id="lamV">0</b></label><input type="range" id="lam" min="0" max="100" value="0"><span class="hint">λ = 0 là hồi quy thường; λ lớn kéo hệ số về 0.</span></div>
+      <div class="row"><button class="btn primary" id="runBtn"><i data-lucide="play"></i>Chạy</button><button class="btn" id="pauseBtn" disabled><i data-lucide="pause"></i>Dừng</button><button class="btn" id="resetBtn"><i data-lucide="rotate-ccw"></i>Đặt lại</button></div>
+    </div>
+    <div id="knnCfg" hidden>
+      <div class="field"><label>Số láng giềng K: <b id="kV">5</b></label><input type="range" id="k" min="1" max="20" value="5"></div>
+      <div class="field"><label>Khoảng cách</label><div class="seg" id="metSeg"><button aria-pressed="true" data-v="euclid">Euclid (L2)</button><button aria-pressed="false" data-v="manhattan">Manhattan (L1)</button></div></div>
+      <div class="field chk" style="flex-direction:column;gap:8px"><label><input type="checkbox" id="wDist"> Trọng số theo khoảng cách (1/d)</label><label><input type="checkbox" id="wFeat" checked> Trọng số đặc trưng từ Linear Regression</label></div>
+      <div class="field"><label>Mèo cần định giá: <b id="qV">#1</b></label><input type="range" id="qi" min="0" max="59" value="0"></div>
+      <button class="btn primary" id="knnBtn"><i data-lucide="shuffle"></i>Chọn mèo ngẫu nhiên</button>
+    </div>
+  </div>
+
+  <div id="linView" class="stack">
+    <div class="card"><div class="row"><div><h2>Tiến độ huấn luyện</h2><p class="sub" id="progTxt">Bấm «Chạy» để bắt đầu.</p></div><span class="sp"></span><span id="convPill"></span></div><div class="bar" style="margin-top:12px"><i id="prog" style="width:0"></i></div></div>
+    <div id="divergeBox"></div>
+    <div class="stack">
+      <div class="card"><h3>Độ mất mát (Loss) theo vòng lặp</h3><p class="sub">Tập train (liền) · tập kiểm định (đứt).</p><div class="chart" id="lossChart"></div><div class="legend"><span><i style="background:var(--c1)"></i>Train loss</span><span><i style="background:var(--c4);border-radius:0"></i>Val loss</span></div></div>
+      <div class="card"><h3>Giá thực tế vs giá dự đoán</h3><p class="sub">Đường cam xoay dần về đường chéo khi mô hình học đúng.</p><div class="chart" id="fitChart"></div><div class="row hint" style="margin-top:6px">Độ dốc đường hồi quy: <b id="slope">—</b> (lý tưởng = 1)</div></div>
+    </div>
+    <div class="grid g3" id="mets"></div>
+    <div class="card"><h3>Hệ số quan trọng nhất</h3><p class="sub">Trên dữ liệu đã chuẩn hóa; log-giá nên hệ số 0,1 ≈ +10% giá.</p><div class="tbl" style="margin-top:10px"><table id="wTbl"></table></div></div>
+  </div>
+
+  <div id="knnView" class="stack" hidden>
+    <div class="card"><h3>K láng giềng gần nhất</h3><p class="sub">Mỗi chấm là một mèo trong tập train (trục ngang là hình chiếu PCA của đặc trưng, trục dọc là giá bán). Chấm cam là mèo cần định giá; viền vàng là K láng giềng; đường cam đứt là giá trung bình của K láng giềng.</p><div class="chart" id="knnChart" style="margin-top:6px"></div></div>
+    <div class="grid g3" id="knnMets"></div>
+    <div class="card"><h3>K láng giềng được chọn</h3><div class="tbl" style="margin-top:10px"><table id="nbTbl"></table></div></div>
+  </div>
+</section>
+
+<section class="card"><h2>So sánh các mô hình</h2><p class="sub" id="cmpSub">Đang tính…</p><div class="tbl" style="margin-top:12px"><table id="cmp"></table></div></section>
+{% endblock %}
+{% block scripts %}
+<script>
+const lrOf=()=>+(Math.pow(10,-3+ +$("#lr").value/100*3.3)).toPrecision(2), lamOf=()=>+(Math.pow(+$("#lam").value/100,2)*2).toFixed(3);
+const sync=()=>{ $("#lrV").textContent=f1(lrOf(),lrOf()<.01?3:2); $("#epV").textContent=$("#ep").value; $("#lamV").textContent=f1(lamOf(),2); $("#kV").textContent=$("#k").value; $("#qV").textContent="#"+(+$("#qi").value+1); };
+["lr","ep","lam","k","qi"].forEach(i=>$("#"+i).addEventListener("input",sync)); sync();
+$$("#modelSeg button").forEach(b=>b.onclick=()=>{ $$("#modelSeg button").forEach(x=>x.setAttribute("aria-pressed",x===b)); const lin=b.dataset.m==="lin"; $("#linCfg").hidden=!lin; $("#linView").hidden=!lin; $("#knnCfg").hidden=lin; $("#knnView").hidden=lin; if(!lin) knn(); });
+$$("#metSeg button").forEach(b=>b.onclick=()=>{ $$("#metSeg button").forEach(x=>x.setAttribute("aria-pressed",x===b)); knn(); });
+
+/* ---------- Linear Regression: tải kết quả rồi phát lại từng khung hình ---------- */
+let R=null, frame=0, timer=null;
+const stopAnim=()=>{ clearInterval(timer); timer=null; $("#pauseBtn").disabled=true; $("#runBtn").disabled=false; };
+function draw(f){
+  const n=R.history.n, L=R.history.train.length, ep=R.frame_epochs[f]||n, cut=Math.max(2,Math.ceil(ep/n*L));
+  const mk=a=>a.slice(0,cut).map((v,i)=>[1+i/(L-1||1)*(n-1),v]);
+  lineChart($("#lossChart"),[{pts:mk(R.history.train),color:"var(--c1)",marker:"circle"},{pts:mk(R.history.val),color:"var(--c4)",dash:"6 5",marker:"square"}],{xd:[1,Math.max(2,n)],ymin:0,xl:"Vòng lặp",fy:v=>f1(v,2)});
+  const k=scatterFit($("#fitChart"),R.actual,R.frames[f]); $("#slope").textContent=f1(k,2);
+  $("#progTxt").textContent=`Vòng lặp ${nf.format(ep)} / ${nf.format(n)} (${Math.round(ep/n*100)}%)`; $("#prog").style.width=(ep/n*100)+"%";
+}
+function finish(){
+  stopAnim(); const g=R.gd, ne=R.normal, ok=!R.diverged;
+  $("#convPill").innerHTML = R.diverged?`<span class="pill bad">Phân kỳ</span>`: (R.history.train.at(-1)<R.history.train[Math.floor(R.history.train.length*.9)]*.995?`<span class="pill warn">Còn đang giảm</span>`:`<span class="pill ok">Đã hội tụ ổn định</span>`);
+  $("#divergeBox").innerHTML = R.diverged?`<div class="alert bad"><i data-lucide="flame"></i><div><b>Loss bùng nổ sau ${R.history.n} vòng.</b> Learning rate quá lớn nên mỗi bước nhảy qua đáy thung lũng. Hãy giảm learning rate.</div></div>`:"";
+  const card=(t,k,fmt,note)=>`<div class="card stat fadein"><div class="l">${t}</div><div class="v">${ok?fmt(g[k]):"—"}</div><div class="n">Nghiệm đóng: ${fmt(ne[k])}<br>${note}</div></div>`;
+  $("#mets").innerHTML=card("MAE (sai số tuyệt đối TB)","mae",vnd,"Chênh lệch trung bình mỗi bé")+card("RMSE","rmse",vnd,"Phạt nặng ca sai lệch lớn")+card("R²","r2",v=>f1(v,3),"Tỷ lệ biến thiên giá được giải thích");
+  $("#wTbl").innerHTML=`<thead><tr><th>Đặc trưng</th><th class="r">GD (vòng cuối)</th><th class="r">Normal Equation</th></tr></thead><tbody>${R.weights.map(w=>`<tr><td>${esc(w.name)}</td><td class="r">${w.gd==null?"—":f1(w.gd,3)}</td><td class="r">${f1(w.ne,3)}</td></tr>`).join("")}</tbody>`;
+  icons();
+}
+function play(){ stopAnim(); frame=0; $("#runBtn").disabled=true; $("#pauseBtn").disabled=false; $("#pauseBtn").innerHTML=`<i data-lucide="pause"></i>Dừng`; icons();
+  timer=setInterval(()=>{ draw(frame); if(++frame>=R.frames.length){ clearInterval(timer); timer=null; draw(R.frames.length-1); finish(); } },70); }
+$("#runBtn").onclick=async()=>{ try{ $("#runBtn").disabled=true; R=await api("/api/train",{method:"POST",body:{lr:lrOf(),epochs:+$("#ep").value,lam:lamOf()}}); $("#convPill").innerHTML=""; $("#divergeBox").innerHTML=""; $("#mets").innerHTML=""; if(R.frames.length<2){ R.frames=[R.frames[0]||R.actual.map(()=>0)]; } play(); }catch(e){ toast(e.message,1); $("#runBtn").disabled=false; } };
+$("#pauseBtn").onclick=()=>{ if(timer){ clearInterval(timer); timer=null; $("#pauseBtn").innerHTML=`<i data-lucide="play"></i>Tiếp tục`; } else { $("#pauseBtn").innerHTML=`<i data-lucide="pause"></i>Dừng`; timer=setInterval(()=>{ draw(frame); if(++frame>=R.frames.length){ clearInterval(timer); timer=null; draw(R.frames.length-1); finish(); } },70); } icons(); };
+$("#resetBtn").onclick=()=>{ stopAnim(); R=null; ["lossChart","fitChart","mets","convPill","divergeBox"].forEach(i=>$("#"+i).innerHTML=""); $("#prog").style.width="0"; $("#progTxt").textContent="Bấm «Chạy» để bắt đầu."; $("#slope").textContent="—"; };
+
+/* ---------- KNN ---------- */
+let kt; async function knn(){
+  clearTimeout(kt); kt=setTimeout(async()=>{ try{
+    const d=await api("/api/knn",{method:"POST",body:{k:+$("#k").value,query:+$("#qi").value,metric:$$("#metSeg button").find(b=>b.getAttribute("aria-pressed")==="true").dataset.v,weighted:$("#wDist").checked,feat:$("#wFeat").checked}});
+    $("#qi").max=d.n_query-1; drawKnn(d); }catch(e){toast(e.message,1)} },120); }
+["k","qi","wDist","wFeat"].forEach(i=>$("#"+i).addEventListener("input",()=>$("#knnView").hidden||knn()));
+$("#knnBtn").onclick=()=>{ $("#qi").value=Math.floor(Math.random()*(+$("#qi").max+1)); sync(); knn(); };
+function drawKnn(d){
+  const W=640,H=360,m={l:62,r:16,t:14,b:44}, px=p=>p[0]+0.3*p[1];            // trục ngang: PCA1 (+ chút PCA2 để các chấm không chồng lên nhau)
+  const xs=d.points.map(px).concat(px(d.query)), x0=Math.min(...xs), x1=Math.max(...xs), ymax=Math.max(...d.prices,d.actual,d.pred)*1.08;
+  const F=chartFrame(W,H,m,[x0-.03,x1+.03],[0,ymax],{fy:tr,xl:"Vị trí trong không gian đặc trưng (PCA)",yl:"Giá bán"}), X=F.x, Y=F.y, pmx=Math.max(...d.prices), pmn=Math.min(...d.prices), nb=new Set(d.neighbors);
+  let s=F.s+d.points.map((p,i)=>nb.has(i)?"":`<circle cx="${X(px(p))}" cy="${Y(d.prices[i])}" r="4.2" fill="color-mix(in srgb,var(--primary) ${25+65*(d.prices[i]-pmn)/(pmx-pmn)}%,var(--container))" fill-opacity=".75" data-tip="${vnd(d.prices[i])}"/>`).join("");
+  s+=`<line class="fadein" x1="${m.l}" x2="${W-m.r}" y1="${Y(d.pred)}" y2="${Y(d.pred)}" stroke="var(--c4)" stroke-dasharray="6 5" stroke-width="2"/><text x="${W-m.r-4}" y="${Y(d.pred)-6}" text-anchor="end" style="fill:var(--c4);font-weight:600">KNN dự đoán ${tr(d.pred)}</text>`;
+  d.neighbors.forEach((i,j)=>{ const p=d.points[i]; s+=`<line class="draw" pathLength="300" style="--len:300;animation-delay:${j*90}ms;animation-duration:500ms" x1="${X(px(d.query))}" y1="${Y(d.actual)}" x2="${X(px(p))}" y2="${Y(d.prices[i])}" stroke="var(--c2)" stroke-width="1.6"/><circle class="fadein" style="animation-delay:${j*90+250}ms" cx="${X(px(p))}" cy="${Y(d.prices[i])}" r="7" fill="color-mix(in srgb,var(--primary) 70%,var(--container))" stroke="var(--c2)" stroke-width="3" data-tip="${vnd(d.prices[i])}<br>cách ${f1(d.dist[j],2)}"/>`; });
+  s+=`<circle cx="${X(px(d.query))}" cy="${Y(d.actual)}" r="9" fill="var(--accent)" stroke="var(--surface)" stroke-width="3" style="animation:pulse 1.6s infinite" data-tip="Mèo cần định giá<br>Giá thực tế ${vnd(d.actual)}"/>`;
+  $("#knnChart").innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+  const err=(d.pred-d.actual)/d.actual*100, q=d.query_info;
+  $("#knnMets").innerHTML=`<div class="card stat"><div class="l">Giá KNN dự đoán</div><div class="v">${vnd(d.pred)}</div><div class="n">${esc(q.name)} · ${esc(q.breed)} · ${q.age_months??"?"} tháng</div></div><div class="card stat"><div class="l">Giá thực tế</div><div class="v">${vnd(d.actual)}</div><div class="n">Sai lệch ${err>0?"+":""}${f1(err)}%</div></div><div class="card stat"><div class="l">R² toàn tập kiểm định</div><div class="v">${f1(d.metrics.r2,3)}</div><div class="n">MAE ${vnd(d.metrics.mae)}</div></div>`;
+  $("#nbTbl").innerHTML=`<thead><tr><th>#</th><th>Tên</th><th>Giống</th><th class="r">Tuổi</th><th>Màu</th><th>Sức khỏe</th><th class="r">Giá bán</th><th class="r">Khoảng cách</th></tr></thead><tbody>${d.rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${esc(r.breed)}</td><td class="r">${r.age_months??"?"}</td><td>${esc(r.color??"?")}</td><td>${esc(r.health)}</td><td class="r">${vnd(r.price)}</td><td class="r">${f1(d.dist[i],2)}</td></tr>`).join("")}</tbody>`;
+}
+/* ---------- So sánh mô hình ---------- */
+(async()=>{ const c=await api("/api/compare"); $("#cmpSub").textContent=`Hold-out ${c.n_val} hồ sơ kiểm định (train ${c.n_train}) và 5-fold cross-validation tự viết.`;
+  $("#cmp").innerHTML=`<thead><tr><th>Mô hình</th><th class="r">MAE</th><th class="r">RMSE</th><th class="r">R²</th><th class="r">R² CV (TB ± std)</th><th class="r">Thời gian</th><th></th></tr></thead><tbody>${c.rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="r">${vnd(r.mae)}</td><td class="r">${vnd(r.rmse)}</td><td class="r">${f1(r.r2,3)}</td><td class="r">${f1(r.cv.r2[0],3)} ± ${f1(r.cv.r2[1],3)}</td><td class="r">${f1(r.ms,0)} ms</td><td>${r.best?'<span class="pill ok">Tốt nhất</span>':""}</td></tr>`).join("")}</tbody>`; })();
+</script>
+{% endblock %}

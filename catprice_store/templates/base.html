@@ -1,0 +1,72 @@
+{% from '_macros.html' import icon %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#245B52">
+  <title>{% block title %}CatPrice Studio – Mèo cứu hộ tìm chủ{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23245B52'/%3E%3Ccircle cx='16' cy='20' r='6' fill='%23fff'/%3E%3Ccircle cx='8.5' cy='13' r='2.6' fill='%23fff'/%3E%3Ccircle cx='13' cy='8.5' r='2.6' fill='%23fff'/%3E%3Ccircle cx='19' cy='8.5' r='2.6' fill='%23fff'/%3E%3Ccircle cx='23.5' cy='13' r='2.6' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<a href="#main" class="skip">Bỏ qua tới nội dung chính</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="paw" viewBox="-20 -20 40 44"><g fill="currentColor"><path d="M0 2C-8 2-15 9-13 16-12 21-6 21 0 21S12 21 13 16C15 9 8 2 0 2Z"/><ellipse cx="-14" cy="-4" rx="4.6" ry="6.6" transform="rotate(-22 -14 -4)"/><ellipse cx="-5" cy="-13" rx="4.6" ry="7" transform="rotate(-6 -5 -13)"/><ellipse cx="5" cy="-13" rx="4.6" ry="7" transform="rotate(6 5 -13)"/><ellipse cx="14" cy="-4" rx="4.6" ry="6.6" transform="rotate(22 14 -4)"/></g></symbol>
+</defs></svg>
+
+<header class="site-header">
+  <div class="container hdr">
+    <a class="brand" href="{{ url_for('home') }}" aria-label="{{ store.name }} – về trang chủ">
+      <span class="brand-mark">{{ icon('cat') }}</span><span class="brand-name">{{ store.name }}</span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Điều hướng chính">
+      <a href="{{ url_for('home') }}" {% if current == 'home' %}aria-current="page"{% endif %}>Trang chủ</a>
+      <a href="{{ url_for('cats') }}" {% if current in ('cats','cat_detail') %}aria-current="page"{% endif %}>Mèo đang tìm chủ</a>
+      <a href="{{ url_for('combos') }}" {% if current == 'combos' %}aria-current="page"{% endif %}>Combo chăm sóc</a>
+      <a href="{{ url_for('contact') }}" {% if current in ('contact','thanks') %}aria-current="page"{% endif %}>Liên hệ</a>
+    </nav>
+    <div class="hdr-actions">
+      <button class="cart-btn" type="button" id="cart-open" aria-label="Mở giỏ hàng">
+        {{ icon('bag') }}<span class="cart-badge" id="cart-badge" {% if not cart_count %}hidden{% endif %}>{{ cart_count }}</span>
+      </button>
+      <a class="btn btn-primary hide-sm" href="{{ url_for('contact') }}">Liên hệ</a>
+      <button class="menu-btn" type="button" id="menu-btn" aria-label="Mở menu" aria-expanded="false" aria-controls="nav">{{ icon('menu') }}</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">{% block content %}{% endblock %}</main>
+
+<footer class="site-footer">
+  <div class="container foot-grid">
+    <div>
+      <div class="brand"><span class="brand-mark sm">{{ icon('cat') }}</span><span class="brand-name">{{ store.name }}</span></div>
+      <p class="muted sm mt-8">Ngôi nhà trung chuyển ấm áp và minh bạch dành cho các bé mèo cứu hộ tại TP. Hồ Chí Minh.</p>
+    </div>
+    <div><strong class="lbl">Địa chỉ cửa hàng</strong><p class="muted sm">{{ store.address }}</p><p class="muted sm num">Điện thoại: {{ store.phone }}</p></div>
+    <div><strong class="lbl">Giờ mở cửa</strong><p class="muted sm num">{{ store.hours }}</p><p class="muted sm">Khách đặt lịch trước được ưu tiên tiếp đón riêng.</p></div>
+  </div>
+</footer>
+
+{# Giỏ hàng trượt #}
+<div class="overlay" id="overlay" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Giỏ hàng" aria-hidden="true">
+  <div class="drawer-head"><h2 class="t-title">Giỏ của bạn</h2><button type="button" class="icon-btn" id="cart-close" aria-label="Đóng giỏ hàng">{{ icon('x') }}</button></div>
+  <div class="drawer-body" id="drawer-body"></div>
+  <div class="drawer-foot" id="drawer-foot">
+    <div class="row-between"><span class="muted">Tạm tính</span><strong class="price lg" id="cart-total">0đ</strong></div>
+    <p class="muted sm">Bấm “Đặt giữ” để giữ bé trong 48 giờ. Bạn chỉ thanh toán khi đến đón.</p>
+    <a class="btn btn-primary btn-block" href="{{ url_for('contact') }}">Đặt giữ & liên hệ {{ icon('arrow','ico sm') }}</a>
+  </div>
+</aside>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="{{ url_for('static', filename='js/animations.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

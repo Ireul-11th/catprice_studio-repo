@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% macro opt(items) %}{% for i in items %}<option>{{ i }}</option>{% endfor %}{% endmacro %}
+{% block content %}
+<section class="grid g4" id="stats">
+  <div class="card stat"><div class="l">Hồ sơ mèo</div><div class="v" id="sRows">—</div><div class="n" id="sRowsN"></div></div>
+  <div class="card stat"><div class="l">Ô dữ liệu bị thiếu</div><div class="v" id="sMiss">—</div><div class="n" id="sMissN"></div></div>
+  <div class="card stat"><div class="l">Dòng trùng lặp</div><div class="v" id="sDup">—</div><div class="n" id="sOut"></div></div>
+  <div class="card stat"><div class="l">Giá bán trung bình</div><div class="v" id="sPrice">—</div><div class="n" id="sMed"></div></div>
+</section>
+
+<section class="card" id="resCard" hidden>
+  <div class="row" style="margin-bottom:10px"><h2 style="margin:0;font-size:16px">Khách đặt giữ từ app bán hàng</h2><span class="sp"></span><span class="sub" id="resInfo"></span></div>
+  <div class="tbl"><table><thead><tr><th>Mã đơn</th><th>Khách</th><th>Điện thoại</th><th>Mèo được giữ</th><th>Hẹn đến xem</th><th>Giữ đến</th><th></th></tr></thead><tbody id="resBody"></tbody></table></div>
+</section>
+
+<section class="card">
+  <div class="row" style="margin-bottom:14px">
+    <div style="flex:1;min-width:200px"><input id="q" type="search" placeholder="Tìm theo tên hoặc mã hồ sơ…" aria-label="Tìm kiếm"></div>
+    <select id="fBreed" style="width:auto" aria-label="Lọc giống"><option value="">Mọi giống</option>{{ opt(opts.breeds) }}</select>
+    <select id="fHealth" style="width:auto" aria-label="Lọc sức khỏe"><option value="">Mọi tình trạng</option>{{ opt(opts.health) }}</select>
+    <select id="fStatus" style="width:auto" aria-label="Lọc trạng thái"><option value="">Mọi trạng thái</option>{{ opt(opts.status) }}</select>
+    <label class="row" style="margin:0;font-weight:500;gap:6px"><input type="checkbox" id="fMiss"> Chỉ dòng thiếu dữ liệu</label>
+  </div>
+  <div class="row" style="margin-bottom:14px">
+    <button class="btn primary" id="addBtn"><i data-lucide="plus"></i>Thêm mèo</button>
+    <button class="btn" id="impBtn"><i data-lucide="upload"></i>Nhập CSV</button>
+    <a class="btn" href="/api/export"><i data-lucide="download"></i>Xuất CSV</a>
+    <span class="sp"></span>
+    <button class="btn" id="cleanBtn"><i data-lucide="sparkles"></i>Làm sạch dữ liệu</button>
+    <button class="btn" id="genBtn"><i data-lucide="dices"></i>Tạo dữ liệu mẫu</button>
+  </div>
+  <div id="cleanReport"></div>
+  <div class="tbl"><table>
+    <thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody>
+  </table></div>
+  <div class="pager"><span id="pinfo"></span><button class="btn sm" id="prev">Trước</button><button class="btn sm" id="next">Sau</button></div>
+</section>
+
+<dialog id="dlg"><form id="form" autocomplete="off">
+  <h2 id="dlgTitle">Thêm mèo</h2><p class="sub">Để trống tuổi hoặc màu nếu chưa rõ; chi phí y tế tự tính theo thủ tục đã làm.</p>
+  <div class="f2" style="margin-top:16px">
+    <div class="field"><label for="f_name">Tên</label><input id="f_name" name="name" maxlength="30" placeholder="Bé Bông"></div>
+    <div class="field"><label for="f_breed">Giống mèo</label><select id="f_breed" name="breed">{{ opt(opts.breeds) }}</select></div>
+    <div class="field"><label for="f_age">Tuổi (tháng)</label><input id="f_age" name="age_months" type="number" min="0" max="240"></div>
+    <div class="field"><label for="f_color">Màu lông</label><select id="f_color" name="color"><option value="">Chưa rõ</option>{{ opt(opts.colors) }}</select></div>
+    <div class="field"><label for="f_sex">Giới tính</label><select id="f_sex" name="sex">{{ opt(opts.sexes) }}</select></div>
+    <div class="field"><label for="f_coat">Độ dài lông</label><select id="f_coat" name="coat">{{ opt(opts.coats) }}</select></div>
+    <div class="field"><label for="f_health">Sức khỏe</label><select id="f_health" name="health">{{ opt(opts.health) }}</select></div>
+    <div class="field"><label for="f_doses">Số mũi vaccine</label><select id="f_doses" name="vaccine_doses"><option>0</option><option>1</option><option>2</option><option>3</option></select></div>
+    <div class="field full chk"><label><input type="checkbox" name="neutered"> Đã triệt sản</label><label><input type="checkbox" name="dewormed"> Đã tẩy giun</label></div>
+    <div class="field"><label for="f_days">Số ngày ở cửa hàng</label><input id="f_days" name="days_in_store" type="number" min="0" value="0"></div>
+    <div class="field"><label for="f_intake">Giá nhập từ trạm (₫)</label><input id="f_intake" name="intake_cost" type="number" min="0" step="10000" value="500000"></div>
+    <div class="field"><label for="f_price">Giá bán (₫)</label><input id="f_price" name="price" type="number" min="0" step="10000"><span class="hint">Bỏ trống nếu chưa bán.</span></div>
+    <div class="field"><label for="f_status">Trạng thái</label><select id="f_status" name="status">{{ opt(opts.status) }}</select></div>
+  </div>
+  <p class="alert bad" id="formErr" hidden role="alert"></p>
+  <div class="row" style="justify-content:flex-end;margin-top:8px"><button type="button" class="btn" id="cancel">Hủy</button><button class="btn primary" type="submit">Lưu hồ sơ</button></div>
+</form></dialog>
+
+<dialog id="impDlg"><form id="impForm">
+  <h2>Nhập dữ liệu từ CSV</h2>
+  <p class="sub">Cần tối thiểu các cột <span class="mono">breed, age_months, health, days_in_store, price</span>. Dùng «Xuất CSV» để lấy tệp mẫu đúng định dạng.</p>
+  <div class="field" style="margin-top:16px"><label for="impFile">Tệp CSV (UTF-8)</label><input type="file" id="impFile" accept=".csv" required></div>
+  <div class="field"><label for="impMode">Cách nhập</label><select id="impMode"><option value="append">Thêm vào dữ liệu hiện có</option><option value="replace">Thay thế toàn bộ dữ liệu</option></select></div>
+  <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="impCancel">Hủy</button><button class="btn primary" type="submit">Nhập dữ liệu</button></div>
+</form></dialog>
+{% endblock %}
+{% block scripts %}
+<script>
+const LABEL = {id:"Mã",name:"Tên",breed:"Giống",age_months:"Tuổi (th)",color:"Màu lông",health:"Sức khỏe",days_in_store:"Ngày ở",intake_cost:"Giá nhập",price:"Giá bán",status:"Trạng thái"};
+const COLS = Object.keys(LABEL), NUMS = ["age_months","days_in_store","intake_cost","price"];
+const st = {page:1, sort:"id", dir:"asc", pages:1, editing:null};
+const HEALTH_PILL = {"Khỏe":"ok","Bệnh nhẹ":"warn","Bệnh nặng":"bad"};
+
+function head(){ $("#thead").innerHTML = COLS.map(c=>`<th class="s ${NUMS.includes(c)?'r':''}" data-c="${c}">${LABEL[c]}${st.sort===c?(st.dir==='asc'?' ▲':' ▼'):''}</th>`).join("")+"<th></th>";
+  $$("#thead th.s").forEach(th=>th.onclick=()=>{const c=th.dataset.c; st.dir = st.sort===c && st.dir==='asc' ? 'desc':'asc'; st.sort=c; st.page=1; load();}); }
+function cell(r,c){
+  const v=r[c]; if(v===null||v===undefined) return `<td class="na">thiếu</td>`;
+  if(c==="price"||c==="intake_cost") return `<td class="r">${vnd(v)}</td>`;
+  if(c==="age_months"||c==="days_in_store") return `<td class="r">${v}</td>`;
+  if(c==="health") return `<td><span class="pill ${HEALTH_PILL[v]}">${esc(v)}</span></td>`;
+  if(c==="status") return `<td><span class="pill ${({'Đã có chủ':'mut','Đang giữ':'warn'})[v]||'ok'}">${esc(v)}</span></td>`;
+  return `<td>${esc(v)}</td>`;
+}
+let rowsCache=[];
+async function load(){
+  const p = new URLSearchParams({page:st.page, sort:st.sort, dir:st.dir, q:$("#q").value, breed:$("#fBreed").value, health:$("#fHealth").value, status:$("#fStatus").value, missing:$("#fMiss").checked?1:0});
+  const d = await api("/api/cats?"+p); st.pages=d.pages; rowsCache=d.rows; head();
+  $("#tbody").innerHTML = d.rows.length ? d.rows.map(r=>`<tr>${COLS.map(c=>cell(r,c)).join("")}<td style="text-align:right"><button class="btn ico sm" data-e="${r.id}" aria-label="Sửa ${esc(r.id)}"><i data-lucide="pencil"></i></button> <button class="btn ico sm danger" data-d="${r.id}" aria-label="Xóa ${esc(r.id)}"><i data-lucide="trash-2"></i></button></td></tr>`).join("") : `<tr><td colspan="${COLS.length+1}" style="text-align:center;padding:32px;color:var(--muted)">Không có hồ sơ nào khớp bộ lọc.</td></tr>`;
+  $("#pinfo").textContent = `Trang ${d.page}/${d.pages} · ${nf.format(d.total)} hồ sơ`; $("#prev").disabled = d.page<=1; $("#next").disabled = d.page>=d.pages;
+  icons(); stats(d.quality);
+}
+let firstStats=true;
+function stats(q){
+  const set=(id,v,f)=> firstStats ? countUp($(id),v,f) : $(id).textContent=f(v);
+  set("#sRows",q.rows,nf.format.bind(nf)); set("#sMiss",q.missing_cells,nf.format.bind(nf)); set("#sDup",q.duplicates,nf.format.bind(nf)); set("#sPrice",q.mean_price,vnd); firstStats=false;
+  $("#sRowsN").textContent=`${q.in_store} đang nuôi · ${q.held} đang giữ · ${q.sold} đã có chủ`;
+  $("#sMissN").textContent=Object.keys(q.missing_by_col).length? Object.entries(q.missing_by_col).map(([k,v])=>`${LABEL[k]||k} ${f1(v)}%`).join(" · ") : "Không thiếu ô nào";
+  $("#sOut").textContent=`${q.outliers} giá bất thường (IQR)`; $("#sMed").textContent=`Trung vị ${vnd(q.median_price)}`;
+}
+let tm; $("#q").oninput=()=>{clearTimeout(tm); tm=setTimeout(()=>{st.page=1;load()},250)};
+["#fBreed","#fHealth","#fStatus","#fMiss"].forEach(s=>$(s).onchange=()=>{st.page=1;load()});
+$("#prev").onclick=()=>{st.page--;load()}; $("#next").onclick=()=>{st.page++;load()};
+
+/* thêm / sửa */
+const dlg=$("#dlg"), form=$("#form");
+function openForm(r){
+  st.editing=r?.id||null; $("#dlgTitle").textContent = r? `Sửa hồ sơ ${r.id}`:"Thêm mèo"; $("#formErr").hidden=true; form.reset();
+  if(r){ for(const el of form.elements){ if(!el.name) continue; const v=r[el.name]; if(el.type==="checkbox") el.checked=!!v; else el.value = v ?? ""; } }
+  dlg.showModal();
+}
+$("#addBtn").onclick=()=>openForm(null); $("#cancel").onclick=()=>dlg.close();
+$("#tbody").onclick=async e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.dataset.e) openForm(rowsCache.find(r=>r.id===b.dataset.e));
+  if(b.dataset.d && confirm(`Xóa hồ sơ ${b.dataset.d}? Hành động này không hoàn tác được.`)){ try{ await api("/api/cats/"+b.dataset.d,{method:"DELETE"}); toast("Đã xóa hồ sơ"); load(); }catch(x){toast(x.message,1)} }
+};
+form.onsubmit=async e=>{
+  e.preventDefault(); const o={}; for(const el of form.elements){ if(!el.name) continue; o[el.name]= el.type==="checkbox" ? (el.checked?1:0) : el.value; }
+  try{ await api(st.editing?"/api/cats/"+st.editing:"/api/cats",{method:st.editing?"PUT":"POST",body:o}); dlg.close(); toast(st.editing?"Đã cập nhật hồ sơ":"Đã thêm mèo mới"); load(); }
+  catch(x){ $("#formErr").textContent=x.message; $("#formErr").hidden=false; }
+};
+/* nhập / làm sạch / dữ liệu mẫu */
+$("#impBtn").onclick=()=>$("#impDlg").showModal(); $("#impCancel").onclick=()=>$("#impDlg").close();
+$("#impForm").onsubmit=async e=>{ e.preventDefault(); const fd=new FormData(); fd.append("file",$("#impFile").files[0]); fd.append("mode",$("#impMode").value);
+  try{ const r=await api("/api/import",{method:"POST",body:fd}); $("#impDlg").close(); toast(`Đã nhập ${r.added} hồ sơ`+(r.dropped?` · bỏ ${r.dropped} dòng sai giống`:"")); st.page=1; load(); }catch(x){toast(x.message,1)} };
+$("#cleanBtn").onclick=async()=>{ const r=await api("/api/clean",{method:"POST"}); $("#cleanReport").innerHTML=`<div class="alert ok" style="margin-bottom:14px"><i data-lucide="sparkles"></i><div><b>Kết quả làm sạch</b><br>${r.report.map(esc).join("<br>")}</div></div>`; icons(); load(); };
+$("#genBtn").onclick=async()=>{ if(!confirm("Thay toàn bộ dữ liệu hiện tại bằng 300 hồ sơ mẫu mới?")) return; await api("/api/generate",{method:"POST",body:{n:300}}); toast("Đã tạo dữ liệu mẫu"); load(); };
+/* đơn đặt giữ từ app bán hàng */
+async function loadRes(){
+  const d=await api("/api/reservations"), box=$("#resCard"); box.hidden=!d.rows.length; if(!d.rows.length) return;
+  $("#resInfo").textContent=`${d.rows.length} đơn đang giữ`;
+  $("#resBody").innerHTML=d.rows.map(r=>`<tr><td class="mono">${esc(r.id)}</td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${r.cats.map(esc).join(", ")}</td><td>${esc(r.visit||"—")}</td><td>${esc(r.expires.replace("T"," "))}</td>
+    <td style="text-align:right"><button class="btn sm primary" data-rs="${r.id}">Đã bán</button> <button class="btn sm" data-rr="${r.id}">Hủy giữ</button></td></tr>`).join("");
+}
+$("#resBody").onclick=async e=>{ const b=e.target.closest("button"); if(!b) return; const id=b.dataset.rs||b.dataset.rr;
+  try{ await api(`/api/reservations/${id}/${b.dataset.rs?"sold":"release"}`,{method:"POST"}); toast(b.dataset.rs?"Đã chốt bán":"Đã trả mèo về trạng thái đang nuôi"); loadRes(); load(); }catch(x){toast(x.message,1)} };
+loadRes();
+load();
+</script>
+{% endblock %}

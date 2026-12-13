@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card"><div class="row"><div><h2>Lộ trình giảm giá theo số ngày ở cửa hàng</h2><p class="sub" id="beTxt">Đang tính…</p></div></div>
+  <div class="grid g4" id="ladder" style="margin-top:14px"></div></section>
+<section class="grid g2 top">
+  <div class="card"><h2>Lợi nhuận trung bình theo thời gian lưu chuồng</h2><p class="sub">Mèo ở càng lâu, chi phí nuôi càng ăn vào lợi nhuận.</p><div class="chart" id="byDays" style="margin-top:8px"></div></div>
+  <div class="card"><h2>Gợi ý gói combo</h2><p class="sub">Mèo + phụ kiện, phụ kiện giảm 10% so với mua lẻ. So lợi nhuận mỗi đơn.</p><div class="stack" id="combos" style="margin-top:12px"></div></div>
+</section>
+<section class="card"><h2>Phân khúc mèo (K-Means tự viết)</h2><p class="sub">Gom 4 nhóm theo tuổi, giá, số ngày ở và tình trạng sức khỏe.</p><div class="grid g4" id="clusters" style="margin-top:14px"></div></section>
+
+<section class="grid g-side">
+  <div class="card"><h2>Thông số chi phí nuôi</h2><p class="sub">Nhập chi phí đầu vào và chăm sóc y tế.</p>
+    <div class="f2" style="margin-top:14px">
+      <div class="field"><label for="c_intake">Giá nhập (₫)</label><input id="c_intake" type="number" step="10000" value="1200000"></div>
+      <div class="field"><label for="c_market">Giá thị trường (₫)</label><input id="c_market" type="number" step="10000" value="3500000"></div>
+      <div class="field"><label for="c_food">Thức ăn / ngày</label><input id="c_food" type="number" step="1000" value="25000"></div>
+      <div class="field"><label for="c_litter">Cát / ngày</label><input id="c_litter" type="number" step="1000" value="10000"></div>
+      <div class="field"><label for="c_doses">Vaccine</label><select id="c_doses"><option>0</option><option>1</option><option selected>2</option><option>3</option></select></div>
+      <div class="field"><label for="c_health">Bệnh đang điều trị</label><select id="c_health"><option>Khỏe</option><option selected>Bệnh nhẹ</option><option>Bệnh nặng</option></select></div>
+      <div class="field full chk"><label><input type="checkbox" id="c_neu" checked> Triệt sản</label><label><input type="checkbox" id="c_dew" checked> Tẩy giun</label></div>
+      <div class="field full"><label>Số ngày nuôi: <b id="c_dV">45</b></label><input type="range" id="c_days" min="5" max="120" value="45"></div>
+    </div></div>
+  <div class="stack">
+    <div id="beAlert"></div>
+    <div class="card"><div class="row"><div><h2>Chi phí tích lũy & điểm hòa vốn</h2><p class="sub">Đường cong chi phí cắt đường giá thị trường tại ngày hòa vốn.</p></div><span class="sp"></span><button class="btn" id="simBtn"><i data-lucide="play"></i>Chạy mô phỏng</button></div>
+      <div class="row" style="margin:10px 0"><div class="sub">Ngày <b id="simDay" style="color:var(--fg)">45</b></div><div class="big" style="font-size:28px;line-height:34px;color:var(--fg)" id="simCost">—</div></div>
+      <div class="chart" id="costChart"></div></div>
+    <div class="grid g2 top"><div class="card"><h3>Sự kiện y tế</h3><div id="events" class="stack" style="margin-top:10px"></div></div><div class="card"><h3>Cơ cấu chi phí</h3><div id="break" class="stack" style="margin-top:10px"></div></div></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(async()=>{
+  const s=await api("/api/strategy");
+  $("#beTxt").innerHTML=`Lợi nhuận gộp trung bình mỗi mèo (trước chi phí nuôi) là <b>${vnd(s.avg_margin)}</b>, chi phí nuôi <b>${vnd(s.care_per_day)}/ngày</b> → lợi nhuận bị ăn hết sau khoảng <b>${s.break_even_days} ngày</b>. Vì vậy lộ trình giảm giá nên kích hoạt trước mốc này.`;
+  $("#ladder").innerHTML=s.ladder.map((l,i)=>`<div class="card fadein" style="padding:16px;animation-delay:${i*80}ms;${i===3?'border-color:var(--accent)':''}"><div class="sub">${l.range}</div><div class="v" style="font-size:22px;font-weight:700;margin:4px 0">${l.discount?`Giảm ${l.discount}%`:"Giá niêm yết"}</div><div class="sub">${l.note}</div></div>`).join("");
+  // cột lợi nhuận theo ngày
+  const W=640,H=260,m={l:62,r:16,t:14,b:36},mx=Math.max(...s.by_days.map(d=>d.profit),0)*1.15,mn=Math.min(...s.by_days.map(d=>d.profit),0)*1.15;
+  const y=v=>H-m.b-(v-mn)/(mx-mn)*(H-m.t-m.b), bw=(W-m.l-m.r)/s.by_days.length; let g=`<line class="axis" x1="${m.l}" x2="${W-m.r}" y1="${y(0)}" y2="${y(0)}"/>`;
+  niceTicks(mn,mx,4).forEach(v=>{ if(v<mn||v>mx)return; g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--outline)"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${tr(v)}</text>`; });
+  s.by_days.forEach((d,i)=>{ const x=m.l+bw*i+bw*.2,w=bw*.6,a=Math.min(y(d.profit),y(0)),h=Math.abs(y(d.profit)-y(0)); g+=`<rect class="grow" style="animation-delay:${i*90}ms;transform-origin:50% ${d.profit>=0?"100%":"0"}" data-tip="${d.n} mèo<br><b>${vnd(d.profit)}</b>" x="${x}" y="${a}" width="${w}" height="${Math.max(2,h)}" rx="6" fill="${d.profit>=0?"var(--c3)":"var(--c4)"}"/><text x="${x+w/2}" y="${H-m.b+18}" text-anchor="middle">${d.label}</text><text x="${x+w/2}" y="${d.profit>=0?a-6:a+h+14}" text-anchor="middle" style="fill:var(--fg);font-weight:600">${tr(d.profit)}</text>`; });
+  $("#byDays").innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+  $("#combos").innerHTML=s.combos.map((c,i)=>`<div class="card fadein" style="padding:14px;animation-delay:${i*90}ms"><div class="row"><b>${esc(c.name)}</b><span class="sp"></span><span class="pill ok">+${vnd(c.extra_profit)} / đơn</span></div><div class="sub">${esc(c.desc)}</div><div class="row" style="margin-top:6px"><span>Giá combo <b>${vnd(c.price)}</b></span><span class="sub">thay vì ${vnd(c.retail)} (tiết kiệm ${f1(c.saving_pct,0)}% phụ kiện)</span></div><div class="sub">Biên lợi nhuận ${f1(c.margin_combo)}% (bán lẻ ${f1(c.margin_retail)}%)</div></div>`).join("");
+  $("#clusters").innerHTML=s.clusters.map((c,i)=>`<div class="card fadein" style="padding:16px;animation-delay:${i*90}ms"><div class="row"><b>${esc(c.name)}</b><span class="sp"></span><span class="sub">${f1(c.share,0)}%</span></div><div class="bar" style="margin:8px 0"><i style="width:${c.share}%;background:${COLORS[i]}"></i></div><div class="sub">${c.n} mèo · ${f1(c.age,0)} tháng · ${vnd(c.price)} · ${f1(c.days,0)} ngày ở</div><p style="margin:8px 0 0">${esc(c.advice)}</p></div>`).join("");
+})().catch(e=>toast(e.message,1));
+
+/* ---------- mô phỏng chi phí nuôi ---------- */
+let C=null, simT=null;
+const val=id=>$(id).value;
+async function cost(){
+  C=await api("/api/cost",{method:"POST",body:{days:+val("#c_days"),intake:+val("#c_intake"),market:+val("#c_market"),food:+val("#c_food"),litter:+val("#c_litter"),vaccine_doses:+val("#c_doses"),health:val("#c_health"),neutered:$("#c_neu").checked?1:0,dewormed:$("#c_dew").checked?1:0}});
+  $("#c_dV").textContent=val("#c_days"); showCost(C.series.length-1);
+  $("#beAlert").innerHTML = C.break_even ? `<div class="alert bad"><i data-lucide="alert-triangle"></i><div><b>Chi phí nuôi vượt giá thị trường từ ngày ${C.break_even}.</b> Tổng chi phí ${vnd(C.total)}, ${C.loss?`lỗ ${vnd(C.loss)} nếu bán theo giá thị trường.`:""} Nên kích hoạt ưu đãi combo ngay.</div></div>` : `<div class="alert ok"><i data-lucide="check-circle-2"></i><div>Với ${C.series.length-1} ngày, tổng chi phí ${vnd(C.total)} vẫn thấp hơn giá thị trường ${vnd(+val("#c_market"))}.</div></div>`;
+  const e=C.events; $("#events").innerHTML=e.length?e.map(x=>`<div class="row"><span class="pill mut">Ngày ${x.day}</span><span>${x.kind}</span><span class="sp"></span><span class="sub">${vnd(x.cost)}</span></div>`).join(""):`<span class="sub">Không có sự kiện y tế.</span>`;
+  const b=C.breakdown, tot=C.total, rows=[["Thức ăn",b.food,"var(--c1)"],["Cát",b.litter,"var(--c6)"],["Y tế",b.medical,"var(--c4)"],["Nhập từ trạm",b.intake,"var(--c2)"]];
+  $("#break").innerHTML=rows.map(r=>`<div><div class="row"><span>${r[0]}</span><span class="sp"></span><b>${vnd(r[1])}</b></div><div class="bar"><i style="width:${r[1]/tot*100}%;background:${r[2]}"></i></div></div>`).join("")+`<div class="row" style="border-top:1px solid var(--outline);padding-top:8px"><b>Tổng chi phí</b><span class="sp"></span><b>${vnd(tot)}</b></div>`;
+  icons();
+}
+function showCost(d){
+  const mk=C.series.slice(0,d+1).map((v,i)=>[i,v]), market=+val("#c_market"), full=d>=C.series.length-1;
+  lineChart($("#costChart"),[{pts:mk,color:"var(--c1)",dash:"7 5",marker:"circle"}],{xd:[0,C.series.length-1],yd:[0,Math.max(market,C.total)*1.1],hline:market,hlabel:"Giá thị trường "+tr(market),vline:(C.break_even&&d>=C.break_even)?C.break_even:null,vlabel:C.break_even?`Hòa vốn: ngày ${C.break_even}`:"",xl:"Ngày",fy:tr,anim:false});
+  $("#simDay").textContent=d; countUp($("#simCost"),C.series[d],vnd,full?0.01:1);
+}
+$("#simBtn").onclick=()=>{ clearInterval(simT); let d=0; const n=C.series.length-1, step=Math.max(1,Math.ceil(n/90)); simT=setInterval(()=>{ d=Math.min(n,d+step); showCost(d); if(d>=n) clearInterval(simT); },45); };
+["c_intake","c_market","c_food","c_litter","c_doses","c_health","c_neu","c_dew","c_days"].forEach(i=>$("#"+i).addEventListener("input",()=>{clearTimeout(window._ct);window._ct=setTimeout(cost,200)}));
+cost();
+</script>
+{% endblock %}

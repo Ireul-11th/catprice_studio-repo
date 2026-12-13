@@ -1,0 +1,104 @@
+{# Icon kiểu Lucide, nét 1.75 #}
+{% set ICONS = {
+ 'cat': '<path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z"/><path d="M8 14v.5"/><path d="M16 14v.5"/><path d="M11.25 16.25h1.5L12 17l-.75-.75Z"/>',
+ 'arrow': '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+ 'bag': '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+ 'menu': '<line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/>',
+ 'x': '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+ 'check': '<path d="M20 6 9 17l-5-5"/>',
+ 'check-circle': '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m22 4-10 10-3-3"/>',
+ 'phone': '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
+ 'pin': '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+ 'clock': '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+ 'plus': '<path d="M5 12h14"/><path d="M12 5v14"/>',
+ 'minus': '<path d="M5 12h14"/>',
+ 'trash': '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+ 'heart': '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+ 'home': '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+ 'shield': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+ 'card': '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
+ 'package': '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+ 'calendar': '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+ 'filter': '<path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/>',
+ 'sparkle': '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>'
+} %}
+{% macro icon(name, cls='ico') -%}
+<svg class="{{ cls }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ ICONS[name]|safe }}</svg>
+{%- endmacro %}
+
+{# Minh họa mèo bằng SVG (tự vẽ). Nếu có ảnh thật trong static/img/cats/ thì dùng ảnh. #}
+{% macro cat_art(c, lazy=true) -%}
+{% if c.photo -%}
+<img class="cat-photo" src="{{ url_for('static', filename=c.photo) }}" alt="Bé mèo {{ c.name }} – {{ c.breed }}" {% if lazy %}loading="lazy"{% endif %}>
+{%- else -%}
+<svg class="cat-art" viewBox="0 0 200 175" role="img" aria-label="Minh họa bé mèo {{ c.name }} – {{ c.breed }}">
+  <ellipse cx="100" cy="164" rx="50" ry="6" fill="#18312D" opacity=".08"/>
+  <path class="tail" d="M146 146C184 146 192 104 172 92" fill="none" stroke="{{ c.fur }}" stroke-width="15" stroke-linecap="round"/>
+  <ellipse cx="100" cy="138" rx="50" ry="29" fill="{{ c.fur }}"/>
+  <ellipse cx="100" cy="146" rx="25" ry="17" fill="{{ c.light }}" opacity=".9"/>
+  <ellipse cx="78" cy="162" rx="11" ry="6" fill="{{ c.light }}"/><ellipse cx="122" cy="162" rx="11" ry="6" fill="{{ c.light }}"/>
+  <path d="M55 74 58 24 94 53Z" fill="{{ c.fur }}" stroke="{{ c.fur }}" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M145 74 142 24 106 53Z" fill="{{ c.fur }}" stroke="{{ c.fur }}" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M64 62 65 38 83 53Z" fill="#E9B7A0"/><path d="M136 62 135 38 117 53Z" fill="#E9B7A0"/>
+  <ellipse cx="100" cy="90" rx="55" ry="47" fill="{{ c.fur }}"/>
+  {% if c.pattern == 'fluffy' %}<circle cx="52" cy="104" r="13" fill="{{ c.fur }}"/><circle cx="148" cy="104" r="13" fill="{{ c.fur }}"/><circle cx="62" cy="120" r="11" fill="{{ c.fur }}"/><circle cx="138" cy="120" r="11" fill="{{ c.fur }}"/>{% endif %}
+  {% if c.pattern == 'tabby' %}
+  <g stroke="{{ c.mark }}" stroke-width="4.5" stroke-linecap="round" fill="none"><path d="M100 48v14"/><path d="M89 51l2 11"/><path d="M111 51l-2 11"/><path d="M48 92h12"/><path d="M50 102l11-2"/><path d="M152 92h-12"/><path d="M150 102l-11-2"/></g>
+  {% elif c.pattern == 'bicolor' %}
+  <path d="M100 45C91 62 89 76 93 90h14c4-14 2-28-7-45Z" fill="{{ c.light }}"/>
+  {% endif %}
+  <ellipse cx="100" cy="108" rx="23" ry="16" fill="{{ c.light }}"/>
+  <g class="eye"><ellipse cx="78" cy="90" rx="8" ry="9" fill="{{ c.eye }}"/><ellipse cx="78" cy="90" rx="2.8" ry="6.5" fill="#18312D"/><circle cx="80.5" cy="86.5" r="1.9" fill="#fff"/></g>
+  <g class="eye"><ellipse cx="122" cy="90" rx="8" ry="9" fill="{{ c.eye }}"/><ellipse cx="122" cy="90" rx="2.8" ry="6.5" fill="#18312D"/><circle cx="124.5" cy="86.5" r="1.9" fill="#fff"/></g>
+  <path d="M94 101h12l-6 7Z" fill="#C9776B"/>
+  <path d="M100 108v4M100 112q-5 5-10 2M100 112q5 5 10 2" fill="none" stroke="#18312D" stroke-width="1.7" stroke-linecap="round"/>
+  <g stroke="#18312D" stroke-opacity=".3" stroke-width="1.4" stroke-linecap="round"><path d="M70 108l-24-4M70 113l-23 5M130 108l24-4M130 113l23 5"/></g>
+</svg>
+{%- endif %}
+{%- endmacro %}
+
+{% macro badge(text, kind='pos') -%}<span class="badge badge-{{ kind }}">{{ text }}</span>{%- endmacro %}
+
+{% macro add_btn(c, reserved, cls='btn btn-primary btn-block', label='Giữ mèo') -%}
+{% if c.id in reserved %}
+<button class="{{ cls }}" type="button" disabled>Đang được giữ</button>
+{% else %}
+<button class="{{ cls }}" type="button" data-cart data-type="cat" data-id="{{ c.id }}" data-op="add">{{ label }}</button>
+{% endif %}
+{%- endmacro %}
+
+{% macro cat_card(c, reserved, i=0) -%}
+<article class="card cat-card reveal" style="--i:{{ i }}">
+  <a class="cat-media" href="{{ url_for('cat_detail', cid=c.id) }}" style="background:{{ c.bg }}" aria-label="Xem {{ c.name }}">
+    {{ cat_art(c) }}
+    {% if c.id in reserved %}<span class="ribbon">Đang được giữ</span>{% elif c.days <= 14 %}<span class="ribbon ribbon-new">Mới về</span>{% endif %}
+  </a>
+  <div class="card-body">
+    <header class="cat-head">
+      <div><h3 class="t-title"><a href="{{ url_for('cat_detail', cid=c.id) }}">{{ c.name }}</a></h3><p class="muted sm">{{ c.breed }}</p></div>
+      <span class="price">{{ c.price|vnd }}</span>
+    </header>
+    <p class="muted sm">{{ c.age_label }} • {{ c.gender }}</p>
+    <div class="chips">
+      {% if c.vaccinated %}{{ badge('Đã tiêm') }}{% endif %}
+      {% if c.neutered %}{{ badge('Đã triệt sản') }}{% else %}{{ badge(c.neuter_note or 'Chưa triệt sản', 'notice') }}{% endif %}
+    </div>
+    <div class="card-actions">
+      <a class="btn btn-ghost" href="{{ url_for('cat_detail', cid=c.id) }}">Xem chi tiết</a>
+      {{ add_btn(c, reserved, 'btn btn-primary', 'Giữ mèo') }}
+    </div>
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro combo_card(cb, i=0) -%}
+<article class="card combo-card reveal" style="--i:{{ i }}">
+  <div class="combo-top">
+    <span class="icon-tile">{{ icon(cb.icon) }}</span>
+    <span class="badge badge-accent">Tiết kiệm {{ (cb.old - cb.price)|vnd }}</span>
+  </div>
+  <div><h3 class="t-title">{{ cb.name }}</h3><p class="muted">{{ cb.desc }}</p></div>
+  <div class="combo-price"><span class="price lg">{{ cb.price|vnd }}</span><s class="muted sm">{{ cb.old|vnd }}</s></div>
+  <button class="btn btn-secondary btn-block" type="button" data-cart data-type="combo" data-id="{{ cb.id }}" data-op="add">Thêm vào giỏ</button>
+</article>
+{%- endmacro %}

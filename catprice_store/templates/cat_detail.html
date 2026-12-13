@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, cat_art, cat_card, badge, add_btn %}
+{% block title %}{{ c.name }} – {{ c.breed }} – CatPrice Studio{% endblock %}
+{% block content %}
+<section class="section tight">
+  <div class="container">
+    <nav class="crumbs" aria-label="Đường dẫn"><a href="{{ url_for('home') }}">Trang chủ</a><span>/</span><a href="{{ url_for('cats') }}">Mèo đang tìm chủ</a><span>/</span><span aria-current="page">{{ c.name }}</span></nav>
+
+    <div class="detail-grid">
+      <div class="detail-media reveal" style="background:{{ c.bg }}">
+        {{ cat_art(c, lazy=false) }}
+        {% if c.id in reserved %}<span class="ribbon">Đang được giữ</span>{% endif %}
+        <span class="float-paw p1"></span><span class="float-paw p2"></span>
+      </div>
+
+      <div class="detail-info reveal" style="--i:1">
+        <div class="chips">
+          {% if c.health_ok %}{{ badge('Khỏe mạnh') }}{% else %}{{ badge(c.health, 'notice') }}{% endif %}
+          {% if c.days <= 14 %}{{ badge('Mới về', 'accent') }}{% endif %}
+        </div>
+        <h1 class="t-display sm">{{ c.name }}</h1>
+        <p class="muted">{{ c.breed }} • Mã số {{ c.code }}</p>
+
+        <div class="price-box">
+          <span class="muted sm">Phí nhận nuôi trọn gói</span>
+          <strong class="price xl">{{ c.price|vnd }}</strong>
+        </div>
+
+        <dl class="specs">
+          <div><dt>Giống</dt><dd>{{ c.breed }}</dd></div>
+          <div><dt>Độ tuổi</dt><dd>{{ c.age_label }}</dd></div>
+          <div><dt>Giới tính</dt><dd>{{ c.gender }}</dd></div>
+          <div><dt>Màu lông</dt><dd>{{ c.color }}</dd></div>
+          <div><dt>Độ dài lông</dt><dd>{{ c.coat }}</dd></div>
+          {% if c.weight %}<div><dt>Cân nặng</dt><dd class="num">{{ ('%.1f'|format(c.weight))|replace('.', ',') }} kg</dd></div>{% endif %}
+        </dl>
+
+        <div class="btn-row">
+          <a class="btn btn-primary btn-lg" href="{{ url_for('contact', meo=c.id) }}">Liên hệ mua</a>
+          {{ add_btn(c, reserved, 'btn btn-secondary btn-lg', 'Giữ mèo') }}
+        </div>
+
+        <div class="included">
+          <strong class="lbl">Giá đã bao gồm:</strong>
+          <ul class="ticks">
+            <li>{{ icon('check') }} Vaccine 4 bệnh</li><li>{{ icon('check') }} Tẩy giun định kỳ</li>
+            <li>{{ icon('check') }} {% if c.neutered %}Triệt sản an toàn{% else %}Triệt sản khi đủ tháng{% endif %}</li><li>{{ icon('check') }} Khám sức khỏe</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section band">
+  <div class="container two-col">
+    <div>
+      <h2 class="t-head">Hành trình chăm sóc</h2>
+      <p class="muted">Nhật ký theo dõi y tế thực tế tại CatPrice Studio</p>
+      <p class="pill mt-16">{{ icon('clock','ico sm') }} Đã được chăm sóc {{ c.days }} ngày</p>
+      <ol class="timeline">
+        {% for e in c.journey %}
+        <li class="reveal" style="--i:{{ loop.index0 }}"><span class="dot"></span><div><span class="muted sm num">{{ e.date|dmy }}</span><h3 class="t-title">{{ e.title }}</h3><p class="muted">{{ e.text }}</p></div></li>
+        {% endfor %}
+      </ol>
+    </div>
+    <div class="side-stack">
+      <article class="card pad reveal"><h2 class="t-title">Câu chuyện của bé</h2><p class="muted mt-8">{{ c.story }}</p></article>
+      <article class="card pad bundle reveal" style="--i:1">
+        <div class="row-between"><h2 class="t-title">Mua kèm tiết kiệm</h2>{{ badge('Tiết kiệm ' ~ ((c.bundle_list - c.bundle_price)|vnd), 'accent') }}</div>
+        <p class="muted mt-8">Đón bé {{ c.name }} kèm gói chuẩn bị đầy đủ cho tháng đầu tiên:</p>
+        <ul class="ticks col">
+          <li>{{ icon('check') }} Bé mèo {{ c.name }} (trọn gói y tế)</li>
+          {% for it in bundle_items %}<li>{{ icon('check') }} {{ it }}</li>{% endfor %}
+        </ul>
+        <div class="combo-price"><span class="muted sm">Giá trọn gói combo</span><span class="price lg">{{ c.bundle_price|vnd }}</span><s class="muted sm">{{ c.bundle_list|vnd }}</s></div>
+        {% if c.id in reserved %}<button class="btn btn-primary btn-block" disabled>Đang được giữ</button>
+        {% else %}<button class="btn btn-primary btn-block" type="button" data-cart data-type="bundle" data-id="{{ c.id }}" data-op="add">Đặt giữ {{ c.name }} kèm combo</button>{% endif %}
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="sec-head"><h2 class="t-head">Những bé mèo khác</h2></div>
+    <div class="grid-3">{% for o in others %}{{ cat_card(o, reserved, loop.index0) }}{% endfor %}</div>
+  </div>
+</section>
+{% endblock %}

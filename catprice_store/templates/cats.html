@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, cat_card %}
+{% block title %}Mèo đang tìm chủ – CatPrice Studio{% endblock %}
+{% block content %}
+<section class="section tight">
+  <div class="container">
+    <div class="page-head reveal">
+      <h1 class="t-head">Mèo đang tìm chủ</h1>
+      <p class="muted">Lọc theo giống, độ tuổi, giới tính hoặc mức phí nhận nuôi phù hợp với gia đình bạn.</p>
+    </div>
+
+    <button class="btn btn-secondary filter-toggle" type="button" id="filter-toggle" aria-expanded="false">{{ icon('filter') }} Bộ lọc{% if active %} • đang lọc{% endif %}</button>
+
+    <div class="shop-grid">
+      <aside class="filters card" id="filters-box">
+        <form id="filters" method="get" action="{{ url_for('cats') }}">
+          <div class="row-between"><h2 class="t-title">Bộ lọc tìm kiếm</h2><a class="link-sm" href="{{ url_for('cats') }}">Đặt lại</a></div>
+
+          <label class="field"><span class="lbl">Giống mèo</span>
+            <select name="giong">
+              <option value="">Tất cả giống</option>
+              {% for b in breeds %}<option value="{{ b }}" {% if f.giong == b %}selected{% endif %}>{{ b }}</option>{% endfor %}
+            </select>
+          </label>
+
+          <fieldset class="field"><legend class="lbl">Độ tuổi</legend>
+            <div class="chips-select">
+              <label><input type="radio" name="tuoi" value="" {% if not f.tuoi %}checked{% endif %}><span>Tất cả</span></label>
+              {% for key, label, lo, hi in age_groups %}<label><input type="radio" name="tuoi" value="{{ key }}" {% if f.tuoi == key %}checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+            </div>
+          </fieldset>
+
+          <fieldset class="field"><legend class="lbl">Giới tính</legend>
+            <div class="chips-select">
+              {% for v, l in [('', 'Tất cả'), ('Đực', 'Đực'), ('Cái', 'Cái')] %}<label><input type="radio" name="gioitinh" value="{{ v }}" {% if f.gioitinh == v %}checked{% endif %}><span>{{ l }}</span></label>{% endfor %}
+            </div>
+          </fieldset>
+
+          <label class="field"><span class="row-between"><span class="lbl">Khoảng giá tối đa</span><strong class="num primary" id="price-out">{{ f.giatoida|vnd }}</strong></span>
+            <input type="range" name="giatoida" id="price-range" min="{{ price_min }}" max="{{ price_max }}" step="100000" value="{{ f.giatoida }}">
+            <span class="row-between muted sm num"><span>{{ price_min|vnd }}</span><span>{{ price_max|vnd }}</span></span>
+          </label>
+
+          <fieldset class="field"><legend class="lbl">Tình trạng y tế</legend>
+            <label class="check"><input type="checkbox" name="tiem" value="1" {% if f.tiem %}checked{% endif %}><span>Đã tiêm phòng</span></label>
+            <label class="check"><input type="checkbox" name="trietsan" value="1" {% if f.trietsan %}checked{% endif %}><span>Đã triệt sản</span></label>
+          </fieldset>
+          <input type="hidden" name="sapxep" id="sort-hidden" value="{{ f.sapxep }}">
+          <noscript><button class="btn btn-primary btn-block" type="submit">Áp dụng</button></noscript>
+        </form>
+      </aside>
+
+      <div>
+        <div class="list-bar">
+          <p class="muted">Hiển thị <strong>{{ cats|length }}</strong> / {{ total }} bé mèo</p>
+          <label class="sort"><span class="muted sm">Sắp xếp:</span>
+            <select id="sort-select">
+              <option value="moi-nhat" {% if f.sapxep=='moi-nhat' %}selected{% endif %}>Mới nhất</option>
+              <option value="gia-tang" {% if f.sapxep=='gia-tang' %}selected{% endif %}>Giá thấp đến cao</option>
+              <option value="gia-giam" {% if f.sapxep=='gia-giam' %}selected{% endif %}>Giá cao đến thấp</option>
+            </select>
+          </label>
+        </div>
+        {% if cats %}
+        <div class="grid-3 results">{% for c in cats %}{{ cat_card(c, reserved, loop.index0) }}{% endfor %}</div>
+        {% if pages > 1 %}
+        <nav class="pager" aria-label="Phân trang" style="display:flex;gap:8px;justify-content:center;align-items:center;margin-top:28px;flex-wrap:wrap">
+          {% if page > 1 %}<a class="btn btn-ghost" href="{{ page_url(page - 1) }}">Trước</a>{% endif %}
+          <span class="muted sm num">Trang {{ page }} / {{ pages }}</span>
+          {% if page < pages %}<a class="btn btn-ghost" href="{{ page_url(page + 1) }}">Sau</a>{% endif %}
+        </nav>
+        {% endif %}
+        {% else %}
+        <div class="card empty">
+          <svg class="cat-art-empty" viewBox="0 0 40 44" aria-hidden="true"><use href="#paw" width="40" height="44"/></svg>
+          <h2 class="t-title">Chưa có bé nào phù hợp bộ lọc</h2>
+          <p class="muted">Thử nới khoảng giá hoặc bỏ bớt điều kiện nhé.</p>
+          <a class="btn btn-secondary" href="{{ url_for('cats') }}">Xem tất cả mèo</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

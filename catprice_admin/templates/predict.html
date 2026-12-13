@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% macro opt(items) %}{% for i in items %}<option>{{ i }}</option>{% endfor %}{% endmacro %}
+{% block content %}
+<section class="grid g-side">
+  <form class="card" id="pf" autocomplete="off">
+    <h2>Thông tin mèo cứu hộ</h2><p class="sub">Điền đặc điểm để mô hình tính giá đề xuất.</p>
+    <div class="f2" style="margin-top:14px">
+      <div class="field full"><label for="breed">Giống mèo</label><select id="breed" name="breed">{{ opt(opts.breeds) }}</select></div>
+      <div class="field"><label for="age">Tuổi (tháng)</label><input id="age" name="age_months" type="number" min="0" max="240" value="8"></div>
+      <div class="field"><label for="color">Màu lông</label><select id="color" name="color">{{ opt(opts.colors) }}</select></div>
+      <div class="field"><label for="coat">Độ dài lông</label><select id="coat" name="coat">{{ opt(opts.coats) }}</select></div>
+      <div class="field"><label for="sex">Giới tính</label><select id="sex" name="sex">{{ opt(opts.sexes) }}</select></div>
+      <div class="field"><label for="health">Sức khỏe</label><select id="health" name="health">{{ opt(opts.health) }}</select></div>
+      <div class="field"><label for="days">Số ngày ở cửa hàng</label><input id="days" name="days_in_store" type="number" min="0" value="12"></div>
+      <div class="field"><label for="intake">Giá nhập từ trạm (₫)</label><input id="intake" name="intake_cost" type="number" min="0" step="10000" value="1000000"></div>
+      <div class="field"><label for="doses">Số mũi vaccine</label><select id="doses" name="vaccine_doses"><option>0</option><option>1</option><option selected>2</option><option>3</option></select></div>
+      <div class="field full chk"><label><input type="checkbox" name="neutered" checked> Đã triệt sản</label><label><input type="checkbox" name="dewormed" checked> Đã tẩy giun</label></div>
+      <div class="field full"><label for="my">Giá bạn định bán (không bắt buộc)</label><input id="my" name="my_price" type="number" min="0" step="10000" placeholder="Nhập để kiểm tra quá rẻ / quá đắt"></div>
+    </div>
+    <button class="btn primary" style="width:100%;justify-content:center" type="submit"><i data-lucide="calculator"></i>Tính giá đề xuất</button>
+  </form>
+  <div class="stack" id="out">
+    <div class="card"><div class="skeleton" style="width:60%;height:48px"></div></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const pf=$("#pf");
+function body(){ const o={}; for(const el of pf.elements){ if(!el.name) continue; o[el.name]=el.type==="checkbox"?(el.checked?1:0):el.value; } o.price=null; return o; }
+async function run(){
+  try{
+    const r=await api("/api/predict",{method:"POST",body:body()});
+    const pin=Math.min(97,Math.max(3,(r.price-r.low*.85)/(r.high*1.15-r.low*.85)*100)), lo=(r.low-r.low*.85)/(r.high*1.15-r.low*.85)*100, hi=(r.high-r.low*.85)/(r.high*1.15-r.low*.85)*100;
+    const pill=({"Có lời":"ok","Sắp hòa vốn":"warn","Đang lỗ":"bad"})[r.margin_status];
+    $("#out").innerHTML=`
+    <div class="card"><div class="row" style="align-items:flex-start"><div><div class="sub">Giá bán đề xuất</div><div class="big" id="bigP">—</div></div><span class="sp"></span><div style="text-align:right"><span class="pill ${pill}">${r.margin_status}</span><div class="sub" style="margin-top:6px">Độ tin cậy ${r.confidence}%</div></div></div>
+      <div class="sub" style="margin-top:14px">Khung tham chiếu thị trường: <b style="color:var(--fg)">${vnd(r.low)} – ${vnd(r.high)}</b></div>
+      <div class="range" role="img" aria-label="Vị trí giá đề xuất trong khung thị trường"><div class="pin" style="left:0" id="pin"><b>Đề xuất</b></div></div>
+      <div class="rl"><span>Giá thấp<br><b style="color:var(--fg)">${vnd(r.low)}</b></span><span style="text-align:center">Thị trường dự đoán<br><b style="color:var(--fg)">${vnd(r.market)}</b></span><span style="text-align:right">Giá cao<br><b style="color:var(--fg)">${vnd(r.high)}</b></span></div>
+      ${r.warning?`<div class="alert warn" style="margin-top:14px"><i data-lucide="alert-triangle"></i><div>${esc(r.warning)}</div></div>`:""}
+      ${r.check?`<div class="alert ${r.check==='Giá hợp lý'?'ok':'warn'}" style="margin-top:10px"><i data-lucide="${r.check==='Giá hợp lý'?'check-circle-2':'alert-triangle'}"></i><div><b>Giá bạn nhập: ${esc(r.check)}.</b> ${esc(r.check_msg)}${r.check_under_cost?" <b>Lưu ý: thấp hơn tổng chi phí — bạn sẽ lỗ.</b>":""}</div></div>`:""}</div>
+    <div class="card"><h2>Biểu đồ thác nước cấu thành giá</h2><p class="sub">Từ giá nền của mô hình, qua các hệ số điều chỉnh, đến chi phí cố định và lợi nhuận.</p><div class="chart" id="wf" style="margin-top:8px"></div></div>
+    <div class="card"><h3>Công thức áp dụng</h3><div class="formula" style="margin-top:10px">Giá đề xuất = max(Giá sàn, Giá nền × HS sức khỏe × HS tồn kho) + Chi phí cố định + Lợi nhuận<br><br>
+      = max(${vnd(r.floor)}, ${vnd(r.base)} × ${f1(r.health_factor,2)} × ${f1(r.stock_factor,2)}) + ${vnd(r.fixed)} + ${vnd(r.profit)}<br>= <b>${vnd(r.price)}</b></div>
+      <p class="sub" style="margin-top:10px">Biên lợi nhuận ${f1(r.margin_pct)}% (${vnd(r.profit)}) · Tổng chi phí ${vnd(r.total_cost)}${r.floor_applied?" · <b>Đã áp dụng giá sàn</b> vì giá theo thị trường thấp hơn chi phí.":""}</p></div>`;
+    countUp($("#bigP"),r.price,vnd,800); requestAnimationFrame(()=>requestAnimationFrame(()=>$("#pin").style.left=pin+"%"));
+    $(".range").style.background=`linear-gradient(90deg,var(--c2) 0,var(--c2) ${lo}%,var(--c3) ${lo}%,var(--c3) ${hi}%,var(--c4) ${hi}%,var(--c4) 100%)`;
+    waterfall($("#wf"),r.steps); icons();
+  }catch(e){ toast(e.message,1); }
+}
+$("#breed").value="Anh lông ngắn"; pf.onsubmit=e=>{e.preventDefault();run()}; run();
+</script>
+{% endblock %}

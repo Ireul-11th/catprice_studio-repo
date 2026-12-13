@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import icon, cat_art, cat_card, combo_card, badge, add_btn %}
+{% block content %}
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-text">
+      <span class="pill reveal">{{ icon('heart','ico sm') }} Trạm cứu hộ &amp; chăm sóc mèo TP.HCM</span>
+      <h1 class="t-display reveal" style="--i:1">Trao cho các bé mèo cứu hộ một mái nhà mới</h1>
+      <p class="lead reveal" style="--i:2">Mỗi bé mèo tại CatPrice Studio đều đã được tiêm phòng, tẩy giun định kỳ và kiểm tra sức khỏe bởi bác sĩ thú y trước khi về với gia đình mới.</p>
+      <div class="btn-row reveal" style="--i:3">
+        <a class="btn btn-primary btn-lg" href="{{ url_for('cats') }}">Xem các bé mèo {{ icon('arrow','ico sm') }}</a>
+        <a class="btn btn-secondary btn-lg" href="{{ url_for('contact') }}">Đặt lịch thăm bé</a>
+      </div>
+    </div>
+    <div class="hero-art reveal" style="--i:2">
+      <div class="hero-card">
+        <div class="hero-stage" style="background:{{ hero.bg }}">
+          {{ cat_art(hero, lazy=false) }}
+          <span class="float-paw p1"></span><span class="float-paw p2"></span><span class="float-paw p3"></span>
+        </div>
+        <div class="hero-foot">
+          {{ badge('100% có sổ sức khỏe') }}
+          <span class="muted sm num"><strong>{{ available_count }}</strong> bé đang sẵn sàng về nhà</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section tight">
+  <div class="container trust-grid">
+    {% for ic, t, d in [('home','Cứu hộ từ trạm','Tiếp nhận các bé từ trạm cứu hộ uy tín, giúp bé hồi phục thể chất và tâm lý trước khi tìm chủ.'),
+                        ('shield','Được chăm sóc y tế đầy đủ','Tiêm vaccine, tẩy giun, triệt sản đúng lịch và theo dõi sức khỏe hằng ngày có hồ sơ rõ ràng.'),
+                        ('card','Giá minh bạch','Mức phí nhận nuôi niêm yết công khai, đã gồm trọn gói chi phí y tế và chăm sóc trước khi đón bé.')] %}
+    <article class="card trust reveal" style="--i:{{ loop.index0 }}">
+      <span class="icon-tile">{{ icon(ic) }}</span>
+      <div><h2 class="t-title">{{ t }}</h2><p class="muted">{{ d }}</p></div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section band">
+  <div class="container">
+    <div class="sec-head">
+      <div><h2 class="t-head">Mèo đang tìm chủ</h2><p class="muted">Những bé đã ổn định sức khỏe, thân thiện và sẵn sàng về nhà mới.</p></div>
+      <a class="link-arrow" href="{{ url_for('cats') }}">Xem tất cả {{ icon('arrow','ico sm') }}</a>
+    </div>
+    <div class="grid-4">
+      {% for c in featured %}{{ cat_card(c, reserved, loop.index0) }}{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="sec-head"><div><h2 class="t-head">Đón bé về chỉ với 3 bước</h2><p class="muted">Không cần đặt cọc online, bạn chỉ thanh toán khi đến đón bé.</p></div></div>
+    <ol class="steps">
+      {% for n, t, d in [(1,'Chọn bé mèo','Xem hồ sơ sức khỏe, tính cách và hành trình chăm sóc của từng bé.'),
+                         (2,'Giữ bé 48 giờ','Bấm “Giữ mèo” và để lại số điện thoại, chúng mình gọi xác nhận trong 30 phút.'),
+                         (3,'Đến đón bé','Ghé cửa hàng, nhận sổ sức khỏe và được tư vấn chăm sóc tháng đầu.')] %}
+      <li class="card step reveal" style="--i:{{ loop.index0 }}"><span class="step-n">{{ n }}</span><div><h3 class="t-title">{{ t }}</h3><p class="muted">{{ d }}</p></div></li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+
+<section class="section band" id="combo-cham-soc">
+  <div class="container">
+    <div class="sec-head"><div><h2 class="t-head">Combo chăm sóc</h2><p class="muted">Chuẩn bị đầy đủ vật dụng và gói chăm sóc thiết yếu để bé làm quen nhà mới nhẹ nhàng nhất.</p></div></div>
+    <div class="grid-3">{% for cb in combos %}{{ combo_card(cb, loop.index0) }}{% endfor %}</div>
+  </div>
+</section>
+{% endblock %}
